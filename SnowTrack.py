@@ -1,6 +1,12 @@
 
 import tkinter as tk
-from tkinter import messagebox
+from tkinter import messagebox, filedialog
+from PIL import Image, ImageTk
+from pathlib import Path
+
+# Store the currently loaded photograph
+current_image = None
+
 
 # Display information about SnowTrack
 def show_about():
@@ -11,6 +17,63 @@ def show_about():
         "Designed to monitor snow accumulation "
         "using photographs from remote cameras in Alaska."
     )
+
+
+# Resize and display the photograph
+def display_image(event=None):
+    if current_image is None:
+        return
+
+    width = image_frame.winfo_width() - 20
+    height = image_frame.winfo_height() - 20
+
+    if width < 1 or height < 1:
+        return
+
+    img = current_image.copy()
+    img.thumbnail((width, height))
+
+    photo = ImageTk.PhotoImage(img)
+
+    image_label.configure(image=photo, text="")
+    image_label.image = photo
+
+
+# Select and open a photograph
+def open_image():
+    global current_image
+
+    file_path = filedialog.askopenfilename(
+        title="Select a Snow Monitoring Photograph",
+        filetypes=[
+            ("Image Files", "*.jpg *.jpeg *.png"),
+            ("JPEG Files", "*.jpg *.jpeg"),
+            ("PNG Files", "*.png"),
+            ("All Files", "*.*")
+        ]
+    )
+
+    if not file_path:
+        return
+
+    try:
+        with Image.open(file_path) as img:
+            current_image = img.copy()
+
+        display_image()
+
+        filename = Path(file_path).name
+
+        status_label.configure(
+            text=f"Status: Loaded {filename}"
+        )
+
+    except (OSError, ValueError) as error:
+        messagebox.showerror(
+            "Image Error",
+            f"Unable to open the selected photograph.\n\n{error}"
+        )
+
 
 # Create the main application window
 root = tk.Tk()
@@ -45,6 +108,15 @@ subtitle.pack(pady=(0, 12))
 toolbar = tk.Frame(root, bg="#d4dfe9")
 toolbar.pack(fill="x", padx=10, pady=10)
 
+# Add the Open Image button
+open_button = tk.Button(
+    toolbar,
+    text="Open Image",
+    width=12,
+    command=open_image
+)
+open_button.pack(side="left", padx=5, pady=5)
+
 about_button = tk.Button(
     toolbar,
     text="About",
@@ -60,6 +132,18 @@ exit_button = tk.Button(
     command=root.destroy
 )
 exit_button.pack(side="right", padx=5, pady=5)
+
+# Create the status bar
+status_label = tk.Label(
+    root,
+    text="Status: Ready",
+    anchor="w",
+    bg="#244766",
+    fg="white",
+    padx=10,
+    pady=6
+)
+status_label.pack(side="bottom", fill="x")
 
 # Create the photograph display area
 image_frame = tk.Frame(
@@ -82,19 +166,14 @@ image_label = tk.Label(
     bg="white",
     fg="#666666"
 )
-image_label.pack(expand=True)
-
-# Create the status bar
-status_label = tk.Label(
-    root,
-    text="Status: Ready",
-    anchor="w",
-    bg="#244766",
-    fg="white",
-    padx=10,
-    pady=6
+image_label.place(
+    relx=0.5,
+    rely=0.5,
+    anchor="center"
 )
-status_label.pack(side="bottom", fill="x")
+
+# Adjust the photograph when the window is resized
+image_frame.bind("<Configure>", display_image)
 
 # Run the application
 root.mainloop()
