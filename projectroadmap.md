@@ -20,7 +20,7 @@ Due: November 18, 2026
 - [x] Research an existing Python image-viewing program.
 - [x] Read and attempt to run the example code.
 - [x] Document code evaluation findings.
-- [ ] Complete Sprint 1 Review and Log.
+- [x] Complete Sprint 1 Review and Log.
 
 ## Existing Python Code Evaluation
 
@@ -64,21 +64,56 @@ I plan to use this example as a starting point and expand its functionality duri
 ## Sprint 2 - Application Development
 Due: November 30, 2026
 
-- [ ] Create the main Python application.
-- [ ] Develop a graphical interface using Tkinter.
+- [x] Create the main Python application.
+- [x] Develop a graphical interface using Tkinter.
 - [ ] Add the ability to select and open image files.
 - [ ] Display photographs in the application.
+- [ ] Add navigation controls for browsing multiple photographs.
 - [ ] Add manual snow depth measurement entry.
 - [ ] Save measurements to a CSV file.
+- [ ] Add graphs showing snow depth changes over time.
 - [ ] Make at least six significant code commits.
 - [ ] Update the roadmap as development progresses.
 - [ ] Complete Sprint 2 Review and Log.
 
+### Sprint 2 Development Log
+
+#### November 28, 2026 - Main Application Interface
+
+Created SnowTrack.py as the main application file while preserving the original tk_viewer.py example from Sprint 1.
+
+The initial application includes:
+
+- Main Tkinter application window.
+- SnowTrack title and subtitle.
+- Application toolbar.
+- About button with project information.
+- Exit button.
+- Photograph display area.
+- Application status bar.
+- Resizable application window.
+
+The initial interface will provide the foundation for adding image selection, photograph navigation, snow depth measurements, and data storage.
+
+### Sprint 2 Testing Log
+
+#### November 28, 2026 - Initial Interface Testing
+
+- [x] Verify that the application launches without errors.
+- [x] Verify that the graphical interface displays correctly.
+- [x] Test the About button.
+- [x] Test window resizing.
+- [x] Test the Exit button.
+
+All five initial interface tests passed. No errors were encountered during testing.
+
+The next development task is to add the ability to select and display photographs within the application.
+
 ## Sprint 3 - Testing and Improvements
 Due: December 4, 2026
 
-- [ ] Test the application using sample photographs.
-- [ ] Add graphs showing snow depth changes over time.
+- [ ] Test the application using additional sample photographs.
+- [ ] Refine snow depth graphs and data visualization.
 - [ ] Improve the interface and error handling.
 - [ ] Explore automatic gauge recognition using OpenCV.
 - [ ] Continue committing code improvements.
@@ -91,12 +126,17 @@ Due: December 14, 2026
 - [ ] Prepare a demonstration of SnowTrack.
 - [ ] Explain the Python tools and libraries used.
 - [ ] Demonstrate completed application features.
-- [ ] Present the project using Microsoft Teams.
+- [ ] Schedule the project presentation in Microsoft Teams.
+- [ ] Present and record the project demonstration.
 
 ## Project Status
 
-Sprint 1 setup and research are complete.
+Last updated: November 28, 2026
+
+Sprint 1 has been completed and the Sprint 1 Review and Log has been submitted in D2L.
 
 The SnowTrack GitHub team and repository have been created within the KSU-IS organization. The README.md has been updated and committed, and an existing Tkinter/Pillow image-viewing example has been reviewed and successfully tested using a snow-monitoring photograph.
 
-The next step is to commit these evaluation findings to GitHub and complete the Sprint 1 Review and Log in D2L.
+Sprint 2 is currently in progress. The main SnowTrack application and graphical interface have been developed and successfully tested.
+
+The next step is to commit the initial application code and roadmap updates to GitHub before adding photograph selection and display functionality.
