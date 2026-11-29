@@ -66,9 +66,9 @@ Due: November 30, 2026
 
 - [x] Create the main Python application.
 - [x] Develop a graphical interface using Tkinter.
-- [ ] Add the ability to select and open image files.
-- [ ] Display photographs in the application.
-- [ ] Add navigation controls for browsing multiple photographs.
+- [x] Add the ability to select and open image files.
+- [x] Display photographs in the application.
+- [x] Add navigation controls for browsing multiple photographs.
 - [ ] Add manual snow depth measurement entry.
 - [ ] Save measurements to a CSV file.
 - [ ] Add graphs showing snow depth changes over time.
@@ -93,7 +93,41 @@ The initial application includes:
 - Application status bar.
 - Resizable application window.
 
-The initial interface will provide the foundation for adding image selection, photograph navigation, snow depth measurements, and data storage.
+The initial interface provides the foundation for adding image selection, photograph navigation, snow depth measurements, and data storage.
+
+#### November 28, 2026 - Photograph Selection and Display
+
+Expanded SnowTrack to allow users to select and display individual photographs instead of relying on a hardcoded image filename.
+
+The updated application includes:
+
+- Open Image button.
+- File selection dialog.
+- Support for JPG, JPEG, and PNG photographs.
+- Image loading and display using Pillow.
+- Dynamic image resizing while maintaining image proportions.
+- Display of the selected filename in the status bar.
+- Error handling for invalid image files.
+
+Successfully committed and pushed the updated application to GitHub.
+
+#### November 28, 2026 - Folder Selection and Photograph Navigation
+
+Expanded SnowTrack to allow users to select an entire folder of photographs and browse through the collection.
+
+The updated application includes:
+
+- Open Folder button.
+- Previous and Next navigation buttons.
+- Automatic sorting of photographs by filename.
+- Image counter showing the current photograph and total number of photographs.
+- Automatic disabling of navigation buttons at the beginning and end of the collection.
+- Warning message when a selected folder contains no supported photographs.
+- Continued support for individual photograph selection.
+
+Created a separate test image folder outside the GitHub repository containing three photographs from a snow-monitoring camera.
+
+Keeping the test photographs outside the public repository allows the application to access local images without uploading workplace photographs to GitHub.
 
 ### Sprint 2 Testing Log
 
@@ -107,7 +141,53 @@ The initial interface will provide the foundation for adding image selection, ph
 
 All five initial interface tests passed. No errors were encountered during testing.
 
-The next development task is to add the ability to select and display photographs within the application.
+#### November 28, 2026 - Photograph Selection Testing
+
+- [x] Verify that the application launches with the Open Image button.
+- [x] Verify that the file selection dialog opens.
+- [x] Load an actual snow-monitoring photograph.
+- [x] Verify that the photograph displays correctly.
+- [x] Verify that the photograph maintains its proportions.
+- [x] Verify that the filename appears in the status bar.
+- [x] Test dynamic image resizing.
+- [x] Test canceling the file selection dialog.
+- [x] Test invalid file error handling.
+
+All planned photograph selection tests passed.
+
+Invalid file handling was tested by attempting to open README.md as a photograph. SnowTrack displayed an appropriate error message, retained the previously loaded photograph, and continued running without crashing.
+
+Canceling the file selection dialog also retained the previously loaded photograph.
+
+#### November 28, 2026 - Folder Navigation Testing
+
+- [x] Verify that the application launches with the new navigation controls.
+- [x] Test the Open Folder selection dialog.
+- [x] Load photographs from the test image folder.
+- [x] Verify that the image counter displays the correct number of photographs.
+- [x] Test the Next button.
+- [x] Test the Previous button.
+- [x] Verify that Previous is disabled on the first photograph.
+- [x] Verify that Next is disabled on the last photograph.
+- [x] Test canceling folder selection.
+- [x] Test the warning message for an empty folder.
+- [x] Verify that individual photograph selection still works.
+- [x] Test dynamic image resizing.
+
+All twelve planned folder navigation tests passed.
+
+The application successfully displayed and navigated three snow-monitoring photographs. The navigation buttons disabled correctly at the beginning and end of the collection.
+
+Opening an individual photograph correctly changed the image counter to Image 1 of 1.
+
+### Sprint 2 Commit Tracking
+
+- [x] Commit 1 - Create main SnowTrack graphical interface.
+- [x] Commit 2 - Add photograph selection and display functionality.
+- [ ] Commit 3 - Add folder selection and photograph navigation.
+- [ ] Commit 4 - Add snow depth measurement entry.
+- [ ] Commit 5 - Add CSV data storage.
+- [ ] Commit 6 - Add snow depth graphing.
 
 ## Sprint 3 - Testing and Improvements
 Due: December 4, 2026
@@ -137,6 +217,10 @@ Sprint 1 has been completed and the Sprint 1 Review and Log has been submitted i
 
 The SnowTrack GitHub team and repository have been created within the KSU-IS organization. The README.md has been updated and committed, and an existing Tkinter/Pillow image-viewing example has been reviewed and successfully tested using a snow-monitoring photograph.
 
-Sprint 2 is currently in progress. The main SnowTrack application and graphical interface have been developed and successfully tested.
+Sprint 2 is currently in progress.
 
-The next step is to commit the initial application code and roadmap updates to GitHub before adding photograph selection and display functionality.
+The main application interface, individual photograph selection, folder selection, and photograph navigation have been developed and successfully tested.
+
+Two significant Sprint 2 code commits have been pushed to GitHub. The third development milestone has been completed and tested and is ready to be committed.
+
+The next development task is to add the ability to enter and record snow depth measurements in centimeters.
