@@ -5,6 +5,9 @@ from PIL import Image, ImageTk
 from pathlib import Path
 from datetime import datetime
 import math
+import csv
+import os
+import shutil
 
 # Store the currently loaded photograph and image collection
 current_image = None
@@ -18,6 +21,220 @@ measurements = {}
 # Supported image file extensions
 supported_extensions = (".jpg", ".jpeg", ".png")
 
+# Permanent data storage location
+data_folder = Path.home() / "Documents" / "SnowTrack_Data"
+csv_file = data_folder / "snow_measurements.csv"
+
+# CSV column names
+csv_fields = [
+    "site",
+    "date",
+    "time",
+    "filename",
+    "snow_depth_cm",
+    "image_path"
+]
+
+
+# Save all recorded measurements to CSV
+def save_measurements(records):
+    temporary_file = csv_file.with_suffix(".tmp")
+
+    try:
+        data_folder.mkdir(parents=True, exist_ok=True)
+
+        sorted_records = sorted(
+            records.values(),
+            key=lambda record: (
+                record["site"].lower(),
+                record["date"],
+                record["time"],
+                record["filename"]
+            )
+        )
+
+        with temporary_file.open(
+            "w",
+            newline="",
+            encoding="utf-8-sig"
+        ) as file:
+
+            writer = csv.DictWriter(
+                file,
+                fieldnames=csv_fields
+            )
+
+            writer.writeheader()
+            writer.writerows(sorted_records)
+
+        # Replace the original file only after writing succeeds
+        temporary_file.replace(csv_file)
+
+        return True
+
+    except (OSError, ValueError, csv.Error) as error:
+        messagebox.showerror(
+            "Save Error",
+            "Unable to save measurements.\n\n"
+            "If the CSV file is open in Excel, "
+            "close it and try again.\n\n"
+            f"{error}"
+        )
+
+        return False
+
+
+# Load previously saved measurements
+def load_measurements():
+    global measurements
+
+    try:
+        data_folder.mkdir(parents=True, exist_ok=True)
+
+        if not csv_file.exists():
+            return save_measurements({})
+
+        loaded_records = {}
+
+        with csv_file.open(
+            "r",
+            newline="",
+            encoding="utf-8-sig"
+        ) as file:
+
+            reader = csv.DictReader(file)
+
+            if not set(csv_fields).issubset(
+                reader.fieldnames or []
+            ):
+                raise ValueError(
+                    "The CSV file is missing required columns."
+                )
+
+            for row in reader:
+                if not row["image_path"]:
+                    raise ValueError("Missing image path.")
+
+                image_path = Path(
+                    row["image_path"]
+                ).resolve()
+
+                depth = float(row["snow_depth_cm"])
+
+                if not math.isfinite(depth) or depth < 0:
+                    raise ValueError(
+                        "Invalid saved snow depth."
+                    )
+
+                datetime.strptime(
+                    row["date"], "%Y-%m-%d"
+                )
+
+                datetime.strptime(
+                    row["time"], "%H:%M:%S"
+                )
+
+                loaded_records[image_path] = {
+                    "site": row["site"],
+                    "date": row["date"],
+                    "time": row["time"],
+                    "filename": row["filename"],
+                    "snow_depth_cm": depth,
+                    "image_path": str(image_path)
+                }
+
+        measurements = loaded_records
+
+        return True
+
+    except (
+        OSError,
+        ValueError,
+        TypeError,
+        KeyError,
+        csv.Error
+    ) as error:
+
+        messagebox.showerror(
+            "Data Loading Error",
+            "Unable to load saved measurements.\n\n"
+            "Recording has been disabled to protect "
+            "the existing data file.\n\n"
+            f"{error}"
+        )
+
+        return False
+
+
+# Export measurements to a separate CSV file
+def export_csv():
+    if not storage_ready:
+        messagebox.showwarning(
+            "Data Unavailable",
+            "The measurement data could not be loaded."
+        )
+        return
+
+    if not measurements:
+        messagebox.showwarning(
+            "No Measurements",
+            "There are no recorded measurements to export."
+        )
+        return
+
+    export_path = filedialog.asksaveasfilename(
+        title="Export SnowTrack Measurements",
+        initialdir=str(data_folder),
+        initialfile="SnowTrack_Export.csv",
+        defaultextension=".csv",
+        filetypes=[("CSV Files", "*.csv")]
+    )
+
+    if not export_path:
+        return
+
+    try:
+        destination = Path(export_path).resolve()
+
+        if destination == csv_file.resolve():
+            messagebox.showwarning(
+                "Export Location",
+                "Please select a different filename "
+                "from the main measurement data file."
+            )
+            return
+
+        shutil.copyfile(csv_file, destination)
+
+        status_label.configure(
+            text=f"Status: Exported {destination.name}"
+        )
+
+        messagebox.showinfo(
+            "Export Complete",
+            "Measurements successfully exported to:\n\n"
+            f"{destination}"
+        )
+
+    except OSError as error:
+        messagebox.showerror(
+            "Export Error",
+            f"Unable to export measurements.\n\n{error}"
+        )
+
+
+# Open the folder containing the measurement CSV
+def open_data_folder():
+    try:
+        data_folder.mkdir(parents=True, exist_ok=True)
+        os.startfile(str(data_folder))
+
+    except OSError as error:
+        messagebox.showerror(
+            "Folder Error",
+            f"Unable to open the data folder.\n\n{error}"
+        )
+
 
 # Display information about SnowTrack
 def show_about():
@@ -26,7 +243,8 @@ def show_about():
         "SnowTrack\n"
         "Snow Depth Monitoring Application\n\n"
         "Designed to monitor snow accumulation "
-        "using photographs from remote cameras in Alaska."
+        "using photographs from remote cameras in Alaska.\n\n"
+        f"Data file:\n{csv_file}"
     )
 
 
@@ -94,8 +312,18 @@ def restore_measurement():
         depth_var.set(str(record["snow_depth_cm"]))
 
 
-# Record a snow depth measurement
+# Record and permanently save a snow depth measurement
 def record_measurement():
+    global measurements
+
+    if not storage_ready:
+        messagebox.showerror(
+            "Storage Unavailable",
+            "Measurements cannot be saved because "
+            "the data file could not be loaded."
+        )
+        return
+
     if current_file is None:
         messagebox.showwarning(
             "No Photograph",
@@ -165,29 +393,38 @@ def record_measurement():
         )
         return
 
-    # Store the measurement with its photograph
-    measurements[current_file] = {
+    # Prepare the updated measurement collection
+    updated_measurements = measurements.copy()
+
+    updated_measurements[current_file] = {
         "site": site,
         "date": observation_date,
         "time": observation_time,
         "filename": current_file.name,
-        "snow_depth_cm": snow_depth
+        "snow_depth_cm": snow_depth,
+        "image_path": str(current_file)
     }
+
+    # Update memory only after the CSV saves successfully
+    if not save_measurements(updated_measurements):
+        return
+
+    measurements = updated_measurements
 
     update_measurement_count()
 
     status_label.configure(
-        text=f"Status: Recorded {snow_depth:g} cm "
+        text=f"Status: Saved {snow_depth:g} cm "
              f"for {current_file.name}"
     )
 
     messagebox.showinfo(
-        "Measurement Recorded",
+        "Measurement Saved",
         f"Site: {site}\n"
         f"Date: {observation_date}\n"
         f"Time: {observation_time}\n"
         f"Snow depth: {snow_depth:g} cm\n\n"
-        "Measurement recorded for this session."
+        "Measurement permanently saved to CSV."
     )
 
 
@@ -205,7 +442,9 @@ def load_image(file_path):
         display_image()
         restore_measurement()
 
-        record_button.configure(state="normal")
+        record_button.configure(
+            state="normal" if storage_ready else "disabled"
+        )
 
         status_label.configure(
             text=f"Status: Loaded {current_file.name}"
@@ -312,27 +551,16 @@ def next_image():
             update_navigation()
 
 
-# Warn users before closing the application
+# Close the application
 def exit_application():
-    if measurements:
-        confirm = messagebox.askyesno(
-            "Exit SnowTrack",
-            "Recorded measurements are stored temporarily "
-            "and will be lost when SnowTrack closes.\n\n"
-            "Do you want to exit?"
-        )
-
-        if not confirm:
-            return
-
     root.destroy()
 
 
 # Create the main application window
 root = tk.Tk()
 root.title("SnowTrack - Snow Depth Monitoring")
-root.geometry("1100x850")
-root.minsize(800, 650)
+root.geometry("1200x850")
+root.minsize(1000, 650)
 root.configure(bg="#e8eef4")
 
 root.protocol("WM_DELETE_WINDOW", exit_application)
@@ -406,6 +634,24 @@ next_button = tk.Button(
     state="disabled"
 )
 next_button.pack(side="left", padx=5, pady=5)
+
+# Export CSV button
+export_button = tk.Button(
+    toolbar,
+    text="Export CSV",
+    width=12,
+    command=export_csv
+)
+export_button.pack(side="left", padx=5, pady=5)
+
+# Open data folder button
+data_button = tk.Button(
+    toolbar,
+    text="Open Data Folder",
+    width=16,
+    command=open_data_folder
+)
+data_button.pack(side="left", padx=5, pady=5)
 
 # About button
 about_button = tk.Button(
@@ -553,6 +799,24 @@ measurement_count_label.grid(
     pady=(5, 0)
 )
 
+# Display the permanent data file location
+data_location_label = tk.Label(
+    measurement_frame,
+    text=f"Data file: {csv_file}",
+    font=("Arial", 9),
+    bg="#d4dfe9",
+    fg="#244766",
+    anchor="w"
+)
+data_location_label.grid(
+    row=3,
+    column=0,
+    columnspan=5,
+    sticky="w",
+    padx=5,
+    pady=(5, 0)
+)
+
 # Allow input fields to expand with the window
 for column in range(4):
     measurement_frame.columnconfigure(column, weight=1)
@@ -597,9 +861,22 @@ image_label.place(
 # Adjust the photograph when the window is resized
 image_frame.bind("<Configure>", display_image)
 
+# Load saved measurements when SnowTrack starts
+storage_ready = load_measurements()
+
 # Initialize application controls
 update_navigation()
 update_measurement_count()
+
+if storage_ready:
+    status_label.configure(
+        text=f"Status: Ready - {len(measurements)} "
+             "saved measurements loaded"
+    )
+else:
+    status_label.configure(
+        text="Status: Data storage unavailable"
+    )
 
 # Run the application
 root.mainloop()

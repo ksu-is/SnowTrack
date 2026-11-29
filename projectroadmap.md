@@ -70,7 +70,7 @@ Due: November 30, 2026
 - [x] Display photographs in the application.
 - [x] Add navigation controls for browsing multiple photographs.
 - [x] Add manual snow depth measurement entry.
-- [ ] Save measurements to a CSV file.
+- [x] Save measurements to a CSV file.
 - [ ] Add graphs showing snow depth changes over time.
 - [ ] Make at least six significant code commits.
 - [ ] Update the roadmap as development progresses.
@@ -149,13 +149,51 @@ The updated application includes:
 - Input validation for monitoring site, date, time, and snow depth.
 - Warning message before exiting with temporarily stored measurements.
 
-Measurements are currently stored in a Python dictionary using the photograph file path to identify each record.
+During this development milestone, measurements were stored temporarily in a Python dictionary using the photograph file path to identify each record.
 
 The application accepts zero and positive decimal snow depth measurements while rejecting negative and nonnumeric values.
 
 Observation dates and times are manually entered using the information displayed on the photographs.
 
-Permanent CSV data storage will be implemented during the next development milestone.
+Successfully committed and pushed the measurement entry and validation functionality to GitHub.
+
+#### November 28, 2026 - Permanent CSV Data Storage
+
+Expanded SnowTrack to permanently store recorded snow depth measurements in a CSV file.
+
+The updated application includes:
+
+- Automatic saving of recorded measurements.
+- Automatic retrieval of saved measurements when the application starts.
+- Updating existing measurements without creating duplicate records.
+- Export CSV button.
+- Open Data Folder button.
+- Display of the permanent data file location.
+- Error handling for inaccessible or locked data files.
+- Temporary file writing to protect previously saved measurements.
+
+The application uses Python's built-in csv module to read and write measurement records.
+
+The CSV file contains the following six columns:
+
+- Monitoring site.
+- Observation date.
+- Observation time.
+- Photograph filename.
+- Snow depth in centimeters.
+- Full photograph file path.
+
+The data file is named snow_measurements.csv and is stored in the SnowTrack_Data folder within the user's Documents directory.
+
+The data folder is located outside the public GitHub repository to prevent measurement data and local photograph paths from being unintentionally uploaded.
+
+Measurements are automatically saved when the Record Measurement button is clicked. The application no longer loses recorded measurements when it closes.
+
+The CSV file can be opened in Microsoft Excel for additional analysis.
+
+The application also allows users to export a separate copy of the measurement data.
+
+The full photograph file path is used to identify individual records and prevent duplicate measurements. Moving or renaming photographs may affect the application's ability to associate them with previously recorded measurements.
 
 ### Sprint 2 Testing Log
 
@@ -236,12 +274,53 @@ Invalid inputs produced appropriate warning or error messages.
 
 The snow depth values used during testing were illustrative test values and are not verified scientific observations.
 
+#### November 28, 2026 - CSV Data Storage Testing
+
+- [x] Verify that the application launches with the new CSV controls.
+- [x] Verify automatic CSV file creation.
+- [x] Record and save three test measurements.
+- [x] Verify that the Open Data Folder button opens the correct folder.
+- [x] Open the CSV file in Microsoft Excel.
+- [x] Verify that measurements survive an application restart.
+- [x] Verify that saved measurements populate the input fields.
+- [x] Update an existing measurement without creating a duplicate.
+- [x] Test CSV export functionality.
+- [x] Test canceling CSV export.
+- [x] Verify that invalid measurement inputs are still rejected.
+- [x] Test locked CSV file error handling.
+
+All planned CSV data storage tests passed.
+
+The application successfully created the snow_measurements.csv file in the SnowTrack_Data folder and saved three test measurements.
+
+The CSV file was opened in Microsoft Excel to verify that all six columns and three measurement records were present.
+
+The following test measurements were recorded:
+
+| Monitoring Site | Date | Time | Snow Depth (cm) |
+| --- | --- | --- | --- |
+| Farm 1 | 2026-10-16 | 16:54:19 | 0 |
+| Farm 1 | 2026-10-17 | 10:30:11 | 3.5 |
+| Farm 1 | 2026-10-18 | 17:00:03 | 5 |
+
+These measurements were used for software testing and are not verified scientific observations.
+
+The application was closed and restarted to verify that the recorded measurements were permanently stored and could be retrieved.
+
+Previously recorded measurements were successfully restored when their associated photographs were opened.
+
+CSV export and error handling were also tested successfully.
+
+Microsoft Excel may lock the main CSV file while it is open. The application includes error handling to prevent a failed save from replacing previously stored measurements.
+
+Permanent CSV storage provides the foundation for the next development milestone, which will display snow depth measurements graphically over time.
+
 ### Sprint 2 Commit Tracking
 
 - [x] Commit 1 - Create main SnowTrack graphical interface.
 - [x] Commit 2 - Add photograph selection and display functionality.
 - [x] Commit 3 - Add folder selection and photograph navigation.
-- [ ] Commit 4 - Add snow depth measurement entry.
+- [x] Commit 4 - Add snow depth measurement entry.
 - [ ] Commit 5 - Add CSV data storage.
 - [ ] Commit 6 - Add snow depth graphing.
 
@@ -275,8 +354,19 @@ The SnowTrack GitHub team and repository have been created within the KSU-IS org
 
 Sprint 2 is currently in progress.
 
-The main application interface, individual photograph selection, folder selection, photograph navigation, and manual snow depth measurement entry have been developed and successfully tested.
+The following application features have been developed and successfully tested:
 
-Three significant Sprint 2 code commits have been pushed to GitHub. The fourth development milestone has been completed and tested and is ready to be committed.
+- Main graphical interface.
+- Individual photograph selection and display.
+- Folder selection and photograph navigation.
+- Manual snow depth measurement entry.
+- Measurement input validation.
+- Permanent CSV data storage.
+- Automatic retrieval of saved measurements.
+- CSV export and Microsoft Excel compatibility.
 
-The next development task is to implement permanent CSV data storage so that recorded measurements can be saved, retrieved, and opened in Microsoft Excel.
+Four significant Sprint 2 code commits have been pushed to GitHub. The fifth development milestone has been completed and tested and is ready to be committed.
+
+The next development task is to implement graphing functionality using Matplotlib to display changes in snow depth over time.
+
+After completing the graphing functionality, the remaining Sprint 2 tasks are to finalize testing, update the project roadmap, verify all six significant code commits in GitHub, and submit the Sprint 2 Review and Log in D2L.
