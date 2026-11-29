@@ -1,6 +1,6 @@
 
 import tkinter as tk
-from tkinter import messagebox, filedialog
+from tkinter import messagebox, filedialog, ttk
 from PIL import Image, ImageTk
 from pathlib import Path
 from datetime import datetime
@@ -8,6 +8,13 @@ import math
 import csv
 import os
 import shutil
+
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_tkagg import (
+    FigureCanvasTkAgg,
+    NavigationToolbar2Tk
+)
+import matplotlib.dates as mdates
 
 # Store the currently loaded photograph and image collection
 current_image = None
@@ -236,6 +243,381 @@ def open_data_folder():
         )
 
 
+# Display snow depth measurements graphically
+def view_graph():
+
+    if not storage_ready:
+        messagebox.showwarning(
+            "Data Unavailable",
+            "The measurement data could not be loaded."
+        )
+        return
+
+    if not measurements:
+        messagebox.showwarning(
+            "No Measurements",
+            "Record at least one snow depth measurement "
+            "before creating a graph."
+        )
+        return
+
+    # Create a list of available monitoring sites
+    sites = sorted(
+        {
+            record["site"]
+            for record in measurements.values()
+        },
+        key=str.lower
+    )
+
+    # Create a separate graph window
+    graph_window = tk.Toplevel(root)
+    graph_window.title("SnowTrack - Snow Depth Graph")
+    graph_window.geometry("1000x700")
+    graph_window.minsize(700, 500)
+    graph_window.configure(bg="#e8eef4")
+
+    # Graph window header
+    graph_header = tk.Frame(
+        graph_window,
+        bg="#244766"
+    )
+    graph_header.pack(fill="x")
+
+    tk.Label(
+        graph_header,
+        text="SnowTrack - Snow Depth Over Time",
+        font=("Arial", 20, "bold"),
+        bg="#244766",
+        fg="white"
+    ).pack(pady=12)
+
+    # Monitoring site selection controls
+    graph_controls = tk.Frame(
+        graph_window,
+        bg="#d4dfe9"
+    )
+    graph_controls.pack(
+        fill="x",
+        padx=10,
+        pady=10
+    )
+
+    tk.Label(
+        graph_controls,
+        text="Monitoring Site:",
+        bg="#d4dfe9",
+        font=("Arial", 11, "bold")
+    ).pack(side="left", padx=10)
+
+    selected_site = tk.StringVar(
+        master=graph_window,
+        value=sites[0]
+    )
+
+    site_dropdown = ttk.Combobox(
+        graph_controls,
+        textvariable=selected_site,
+        values=sites,
+        state="readonly",
+        width=25
+    )
+    site_dropdown.pack(
+        side="left",
+        padx=5,
+        pady=8
+    )
+
+    # Create a Matplotlib figure
+    figure = Figure(
+        figsize=(9, 5),
+        dpi=100,
+        facecolor="white"
+    )
+
+    axis = figure.add_subplot(111)
+
+    # Create the graph statistics panel
+    statistics_frame = tk.Frame(
+        graph_window,
+        bg="#d4dfe9"
+    )
+    statistics_frame.pack(
+        side="bottom",
+        fill="x",
+        padx=10,
+        pady=10
+    )
+
+    statistics_label = tk.Label(
+        statistics_frame,
+        text="",
+        font=("Arial", 11, "bold"),
+        bg="#d4dfe9",
+        fg="#244766",
+        justify="center"
+    )
+    statistics_label.pack(pady=10)
+
+    # Create the graph display area
+    graph_frame = tk.Frame(
+        graph_window,
+        bg="white"
+    )
+    graph_frame.pack(
+        fill="both",
+        expand=True,
+        padx=10,
+        pady=5
+    )
+
+    # Embed the Matplotlib graph in Tkinter
+    canvas = FigureCanvasTkAgg(
+        figure,
+        master=graph_frame
+    )
+
+    # Add zoom, pan, and save controls
+    graph_toolbar = NavigationToolbar2Tk(
+        canvas,
+        graph_frame,
+        pack_toolbar=False
+    )
+    graph_toolbar.update()
+    graph_toolbar.pack(
+        side="bottom",
+        fill="x"
+    )
+
+    canvas.get_tk_widget().pack(
+        fill="both",
+        expand=True
+    )
+
+    # Generate the graph for the selected monitoring site
+    def update_graph(event=None):
+
+        site = selected_site.get()
+
+        site_records = [
+            record
+            for record in measurements.values()
+            if record["site"] == site
+        ]
+
+        # Sort measurements chronologically
+        site_records.sort(
+            key=lambda record: datetime.strptime(
+                record["date"] + " " + record["time"],
+                "%Y-%m-%d %H:%M:%S"
+            )
+        )
+
+        axis.clear()
+
+        if not site_records:
+            axis.set_title("No measurements available")
+            statistics_label.configure(
+                text="No measurements available."
+            )
+            canvas.draw()
+            return
+
+        # Convert recorded dates and times to datetime values
+        observation_dates = [
+            datetime.strptime(
+                record["date"] + " " + record["time"],
+                "%Y-%m-%d %H:%M:%S"
+            )
+            for record in site_records
+        ]
+
+        snow_depths = [
+            record["snow_depth_cm"]
+            for record in site_records
+        ]
+
+        # Plot the snow depth measurements
+        axis.plot(
+            observation_dates,
+            snow_depths,
+            color="#244766",
+            marker="o",
+            markersize=7,
+            linewidth=2,
+            label="Snow Depth"
+        )
+
+        # Add a light shaded area beneath the line
+        axis.fill_between(
+            observation_dates,
+            snow_depths,
+            0,
+            color="#8bb8d8",
+            alpha=0.25
+        )
+
+        # Configure graph titles and axis labels
+        axis.set_title(
+            f"Snow Depth Over Time - {site}",
+            fontsize=15,
+            fontweight="bold",
+            pad=15
+        )
+
+        axis.set_xlabel(
+            "Observation Date and Time",
+            fontsize=11
+        )
+
+        axis.set_ylabel(
+            "Snow Depth (cm)",
+            fontsize=11
+        )
+
+        # Snow depth cannot be negative
+        axis.set_ylim(
+            bottom=0,
+            top=max(max(snow_depths) * 1.15, 1)
+        )
+
+        # Format dates automatically
+        date_locator = mdates.AutoDateLocator()
+
+        axis.xaxis.set_major_locator(
+            date_locator
+        )
+
+        axis.xaxis.set_major_formatter(
+            mdates.ConciseDateFormatter(
+                date_locator
+            )
+        )
+
+        # Add gridlines and legend
+        axis.grid(
+            True,
+            linestyle="--",
+            alpha=0.4
+        )
+
+        axis.legend(loc="best")
+
+        # Calculate snow depth statistics
+        observation_count = len(snow_depths)
+        minimum_depth = min(snow_depths)
+        maximum_depth = max(snow_depths)
+
+        average_depth = (
+            sum(snow_depths) / observation_count
+        )
+
+        latest_depth = snow_depths[-1]
+
+        # Display the calculated statistics
+        statistics_label.configure(
+            text=(
+                f"Observations: {observation_count}     "
+                f"Minimum: {minimum_depth:g} cm     "
+                f"Maximum: {maximum_depth:g} cm\n"
+                f"Average: {average_depth:.2f} cm     "
+                f"Latest: {latest_depth:g} cm"
+            )
+        )
+
+        figure.tight_layout()
+
+        # Clear previous navigation history
+        graph_toolbar.update()
+
+        canvas.draw()
+
+    # Save the graph as a PNG image
+    def save_graph():
+
+        graph_path = filedialog.asksaveasfilename(
+            parent=graph_window,
+            title="Save SnowTrack Graph",
+            initialdir=str(data_folder),
+            initialfile="SnowTrack_Graph.png",
+            defaultextension=".png",
+            filetypes=[
+                ("PNG Image", "*.png"),
+                ("JPEG Image", "*.jpg"),
+                ("PDF Document", "*.pdf")
+            ]
+        )
+
+        if not graph_path:
+            return
+
+        try:
+            figure.savefig(
+                graph_path,
+                dpi=200,
+                bbox_inches="tight"
+            )
+
+            messagebox.showinfo(
+                "Graph Saved",
+                "Graph successfully saved to:\n\n"
+                f"{graph_path}",
+                parent=graph_window
+            )
+
+        except (OSError, ValueError) as error:
+            messagebox.showerror(
+                "Graph Save Error",
+                f"Unable to save the graph.\n\n{error}",
+                parent=graph_window
+            )
+
+    # Refresh graph button
+    tk.Button(
+        graph_controls,
+        text="Refresh Graph",
+        command=update_graph,
+        width=14
+    ).pack(
+        side="left",
+        padx=5,
+        pady=5
+    )
+
+    # Save graph button
+    tk.Button(
+        graph_controls,
+        text="Save Graph",
+        command=save_graph,
+        width=12
+    ).pack(
+        side="left",
+        padx=5,
+        pady=5
+    )
+
+    # Close graph window button
+    tk.Button(
+        graph_controls,
+        text="Close",
+        command=graph_window.destroy,
+        width=10
+    ).pack(
+        side="right",
+        padx=10,
+        pady=5
+    )
+
+    # Update the graph when a different site is selected
+    site_dropdown.bind(
+        "<<ComboboxSelected>>",
+        update_graph
+    )
+
+    # Display the initial graph
+    update_graph()
+
+
 # Display information about SnowTrack
 def show_about():
     messagebox.showinfo(
@@ -244,6 +626,9 @@ def show_about():
         "Snow Depth Monitoring Application\n\n"
         "Designed to monitor snow accumulation "
         "using photographs from remote cameras in Alaska.\n\n"
+        "Features include photograph navigation, "
+        "snow depth recording, CSV storage, "
+        "and graphical data visualization.\n\n"
         f"Data file:\n{csv_file}"
     )
 
@@ -559,8 +944,8 @@ def exit_application():
 # Create the main application window
 root = tk.Tk()
 root.title("SnowTrack - Snow Depth Monitoring")
-root.geometry("1200x850")
-root.minsize(1000, 650)
+root.geometry("1250x850")
+root.minsize(1100, 650)
 root.configure(bg="#e8eef4")
 
 root.protocol("WM_DELETE_WINDOW", exit_application)
@@ -652,6 +1037,17 @@ data_button = tk.Button(
     command=open_data_folder
 )
 data_button.pack(side="left", padx=5, pady=5)
+
+# View snow depth graph button
+graph_button = tk.Button(
+    toolbar,
+    text="View Graph",
+    width=12,
+    command=view_graph,
+    bg="#244766",
+    fg="white"
+)
+graph_button.pack(side="left", padx=5, pady=5)
 
 # About button
 about_button = tk.Button(

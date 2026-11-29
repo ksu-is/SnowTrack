@@ -71,9 +71,9 @@ Due: November 30, 2026
 - [x] Add navigation controls for browsing multiple photographs.
 - [x] Add manual snow depth measurement entry.
 - [x] Save measurements to a CSV file.
-- [ ] Add graphs showing snow depth changes over time.
+- [x] Add graphs showing snow depth changes over time.
 - [ ] Make at least six significant code commits.
-- [ ] Update the roadmap as development progresses.
+- [x] Update the roadmap as development progresses.
 - [ ] Complete Sprint 2 Review and Log.
 
 ### Sprint 2 Development Log
@@ -94,6 +94,8 @@ The initial application includes:
 - Resizable application window.
 
 The initial interface provides the foundation for adding image selection, photograph navigation, snow depth measurements, and data storage.
+
+Successfully committed and pushed the initial application to GitHub.
 
 #### November 28, 2026 - Photograph Selection and Display
 
@@ -194,6 +196,50 @@ The CSV file can be opened in Microsoft Excel for additional analysis.
 The application also allows users to export a separate copy of the measurement data.
 
 The full photograph file path is used to identify individual records and prevent duplicate measurements. Moving or renaming photographs may affect the application's ability to associate them with previously recorded measurements.
+
+Successfully committed and pushed the permanent CSV data storage and export functionality to GitHub.
+
+#### November 28, 2026 - Snow Depth Graphing and Visualization
+
+Expanded SnowTrack to display recorded snow depth measurements graphically over time.
+
+Installed Matplotlib 3.11.2 using pip in the Visual Studio Code terminal.
+
+The installation also included the supporting dependencies required by Matplotlib.
+
+The updated application includes:
+
+- View Graph button in the main application toolbar.
+- Separate graph window using Tkinter.
+- Matplotlib line graph displaying snow depth over time.
+- Monitoring site selection dropdown.
+- Chronological sorting of observation dates and times.
+- Snow depth measurements displayed in centimeters.
+- Graph titles, axis labels, gridlines, and legend.
+- Shaded area beneath the snow depth line.
+- Observation count.
+- Minimum snow depth statistic.
+- Maximum snow depth statistic.
+- Average snow depth statistic.
+- Latest recorded snow depth statistic.
+- Zoom and pan controls.
+- Home button to restore the original graph view.
+- Refresh Graph button.
+- Save Graph button.
+- Support for PNG, JPEG, and PDF graph export.
+- Warning message when no recorded measurements are available.
+
+The graphing functionality uses previously saved measurements without requiring users to reenter data or open photographs.
+
+Observation dates and times are used to position measurements chronologically on the horizontal axis. Snow depth in centimeters is displayed on the vertical axis.
+
+Measurements are filtered by monitoring site to prevent data from different monitoring locations from being combined into a single graph.
+
+The graph is displayed in a separate window so users can continue accessing the main SnowTrack application.
+
+The graphing functionality provides a visual method for reviewing snow accumulation and changes in snow depth over time.
+
+New monitoring sites become available in the dropdown when the graph window is reopened.
 
 ### Sprint 2 Testing Log
 
@@ -313,7 +359,50 @@ CSV export and error handling were also tested successfully.
 
 Microsoft Excel may lock the main CSV file while it is open. The application includes error handling to prevent a failed save from replacing previously stored measurements.
 
-Permanent CSV storage provides the foundation for the next development milestone, which will display snow depth measurements graphically over time.
+Permanent CSV storage provides the foundation for displaying snow depth measurements graphically over time.
+
+#### November 28, 2026 - Snow Depth Graphing Testing
+
+- [x] Verify that Matplotlib installs successfully.
+- [x] Verify that the updated application launches without errors.
+- [x] Verify that previously saved measurements load automatically.
+- [x] Verify that View Graph opens a separate graph window.
+- [x] Verify that Farm 1 appears in the monitoring site dropdown.
+- [x] Verify that measurements appear in chronological order.
+- [x] Verify that graph titles, axis labels, and measurement units are correct.
+- [x] Verify that calculated snow depth statistics are correct.
+- [x] Test graph zooming and panning.
+- [x] Test the Home button to restore the original graph.
+- [x] Test saving the graph as a PNG image.
+- [x] Verify the saved graph image.
+- [x] Test canceling graph export.
+- [x] Verify that Refresh Graph reflects updated measurements.
+- [x] Test graphing measurements from separate monitoring sites.
+- [x] Test the warning when no measurements are available.
+- [x] Verify that closing the graph returns to the main application.
+- [x] Verify that existing photograph navigation and CSV storage remain functional.
+
+All planned graphing tests passed.
+
+The application successfully generated a snow depth graph using the three previously saved test measurements from Farm 1.
+
+The initial graph displayed snow depth measurements of 0, 3.5, and 5 centimeters in chronological order.
+
+The calculated statistics were verified against the original test measurements.
+
+| Statistic | Expected Result | Actual Result |
+| --- | --- | --- |
+| Observation Count | 3 | 3 |
+| Minimum Snow Depth | 0 cm | 0 cm |
+| Maximum Snow Depth | 5 cm | 5 cm |
+| Average Snow Depth | 2.83 cm | 2.83 cm |
+| Latest Snow Depth | 5 cm | 5 cm |
+
+The graph correctly displayed the monitoring site, observation dates and times, snow depth measurements, and calculated statistics.
+
+The graph controls and export functionality were tested successfully.
+
+The existing photograph viewing, navigation, measurement entry, and permanent CSV storage functionality remained operational.
 
 ### Sprint 2 Commit Tracking
 
@@ -321,8 +410,103 @@ Permanent CSV storage provides the foundation for the next development milestone
 - [x] Commit 2 - Add photograph selection and display functionality.
 - [x] Commit 3 - Add folder selection and photograph navigation.
 - [x] Commit 4 - Add snow depth measurement entry.
-- [ ] Commit 5 - Add CSV data storage.
+- [x] Commit 5 - Add CSV data storage.
 - [ ] Commit 6 - Add snow depth graphing.
+
+### Python Libraries and Modules
+
+The following Python libraries and modules are currently used in SnowTrack:
+
+- Tkinter - Graphical user interface.
+- Pillow - Photograph loading, resizing, and display.
+- Matplotlib - Snow depth graphing and visualization.
+- pathlib - File and directory management.
+- datetime - Observation date and time validation.
+- math - Numeric measurement validation.
+- csv - Permanent measurement data storage.
+- os - Windows data folder access.
+- shutil - CSV file export.
+
+### Application Requirements
+
+SnowTrack currently runs on Windows using Python 3.14.
+
+The following external Python libraries have been installed and successfully tested:
+
+- Pillow 13.0.0 - Photograph loading, resizing, and display.
+- Matplotlib 3.11.2 - Snow depth graphing and visualization.
+
+The following supporting dependencies were automatically installed with Matplotlib:
+
+- NumPy 2.5.5
+- ContourPy 1.4.0
+- Cycler 0.12.1
+- FontTools 4.69.1
+- KiwiSolver 1.5.1
+- PyParsing 3.3.3
+
+### Library Installation
+
+Install the required external Python libraries using the following terminal commands:
+
+    python -m pip install Pillow
+    python -m pip install matplotlib
+
+Matplotlib and its supporting dependencies were successfully installed on November 28, 2026.
+
+The installation produced PATH warnings related to supporting command-line utilities for NumPy and FontTools. These warnings did not prevent successful installation or affect the tested functionality of SnowTrack.
+
+The application was successfully executed after installation, and the graphing functionality was tested using previously recorded snow depth measurements.
+
+No additional configuration was required following the Matplotlib installation.
+
+### Running SnowTrack
+
+Run the application from Visual Studio Code or use the following terminal command from the project directory:
+
+    python SnowTrack.py
+
+The application automatically loads previously saved measurements from the SnowTrack_Data folder in the user's Documents directory.
+
+### Application Data Organization
+
+The application source code and project documentation are stored in the SnowTrack GitHub repository.
+
+Test photographs are stored separately in the SnowTrack_Test_Images folder within Documents.
+
+Measurement records are stored in the SnowTrack_Data folder within Documents.
+
+The following directory structure is used during development and testing:
+
+    Documents/
+        GitHub/
+            SnowTrack/
+                SnowTrack.py
+                tk_viewer.py
+                README.md
+                projectroadmap.md
+                LICENSE
+                .gitignore
+        SnowTrack_Test_Images/
+            Test photographs
+        SnowTrack_Data/
+            snow_measurements.csv
+
+Keeping photographs and measurement data outside the public repository helps prevent the unintended publication of workplace data.
+
+### Current Application Limitations
+
+- Snow depth measurements are entered manually by reviewing photographs.
+- Automatic staff gauge recognition has not been implemented.
+- Observation dates and times are entered manually.
+- Direct retrieval of photographs from remote camera networks has not been implemented.
+- Measurements are associated with photograph file paths.
+- Moving or renaming photographs may affect measurement retrieval.
+- Changes entered into measurement fields must be recorded before navigating to another photograph.
+- The Open Data Folder function is currently designed for Windows.
+- Monitoring site names must be entered consistently to ensure measurements are grouped correctly.
+- Newly added monitoring sites require reopening the graph window to update the site dropdown.
+- The main CSV file should be closed in Excel before recording additional measurements.
 
 ## Sprint 3 - Testing and Improvements
 Due: December 4, 2026
@@ -331,6 +515,7 @@ Due: December 4, 2026
 - [ ] Refine snow depth graphs and data visualization.
 - [ ] Improve the interface and error handling.
 - [ ] Explore automatic gauge recognition using OpenCV.
+- [ ] Evaluate automatic extraction of observation dates and times.
 - [ ] Continue committing code improvements.
 - [ ] Create the project PowerPoint slide.
 - [ ] Upload the slide to D2L and GitHub.
@@ -352,21 +537,28 @@ Sprint 1 has been completed and the Sprint 1 Review and Log has been submitted i
 
 The SnowTrack GitHub team and repository have been created within the KSU-IS organization. The README.md has been updated and committed, and an existing Tkinter/Pillow image-viewing example has been reviewed and successfully tested using a snow-monitoring photograph.
 
-Sprint 2 is currently in progress.
+All six planned Sprint 2 development milestones have been completed and tested.
 
-The following application features have been developed and successfully tested:
+The following application features are currently operational:
 
 - Main graphical interface.
 - Individual photograph selection and display.
 - Folder selection and photograph navigation.
+- Dynamic photograph resizing.
 - Manual snow depth measurement entry.
 - Measurement input validation.
 - Permanent CSV data storage.
 - Automatic retrieval of saved measurements.
 - CSV export and Microsoft Excel compatibility.
+- Snow depth graphing using Matplotlib.
+- Monitoring site selection.
+- Snow depth statistical calculations.
+- Graph navigation and image export.
 
-Four significant Sprint 2 code commits have been pushed to GitHub. The fifth development milestone has been completed and tested and is ready to be committed.
+Five significant Sprint 2 code commits have been pushed to GitHub. The sixth development milestone has been completed and tested and is ready to be committed.
 
-The next development task is to implement graphing functionality using Matplotlib to display changes in snow depth over time.
+All required Python libraries have been successfully installed, and the application is operational on Windows using Python 3.14.
 
-After completing the graphing functionality, the remaining Sprint 2 tasks are to finalize testing, update the project roadmap, verify all six significant code commits in GitHub, and submit the Sprint 2 Review and Log in D2L.
+The remaining Sprint 2 tasks are to commit and push the final code changes, verify all six significant code commits in GitHub, and complete the Sprint 2 Review and Log in D2L.
+
+Sprint 3 will focus on additional testing, application improvements, potential automated image analysis, and preparation of the final project presentation.
