@@ -69,7 +69,7 @@ Due: November 30, 2026
 - [x] Add the ability to select and open image files.
 - [x] Display photographs in the application.
 - [x] Add navigation controls for browsing multiple photographs.
-- [ ] Add manual snow depth measurement entry.
+- [x] Add manual snow depth measurement entry.
 - [ ] Save measurements to a CSV file.
 - [ ] Add graphs showing snow depth changes over time.
 - [ ] Make at least six significant code commits.
@@ -129,6 +129,34 @@ Created a separate test image folder outside the GitHub repository containing th
 
 Keeping the test photographs outside the public repository allows the application to access local images without uploading workplace photographs to GitHub.
 
+Successfully committed and pushed the folder navigation functionality to GitHub.
+
+#### November 28, 2026 - Snow Depth Measurement Entry
+
+Expanded SnowTrack to allow users to manually record snow depth measurements associated with individual photographs.
+
+The updated application includes:
+
+- Monitoring site identification field.
+- Observation date field.
+- Observation time field.
+- Snow depth measurement field in centimeters.
+- Record Measurement button.
+- Recorded measurement counter.
+- Confirmation message after recording a measurement.
+- Retrieval of previously recorded measurements when navigating photographs.
+- Ability to update existing measurements without creating duplicate records.
+- Input validation for monitoring site, date, time, and snow depth.
+- Warning message before exiting with temporarily stored measurements.
+
+Measurements are currently stored in a Python dictionary using the photograph file path to identify each record.
+
+The application accepts zero and positive decimal snow depth measurements while rejecting negative and nonnumeric values.
+
+Observation dates and times are manually entered using the information displayed on the photographs.
+
+Permanent CSV data storage will be implemented during the next development milestone.
+
 ### Sprint 2 Testing Log
 
 #### November 28, 2026 - Initial Interface Testing
@@ -180,11 +208,39 @@ The application successfully displayed and navigated three snow-monitoring photo
 
 Opening an individual photograph correctly changed the image counter to Image 1 of 1.
 
+#### November 28, 2026 - Snow Depth Measurement Testing
+
+- [x] Verify that the application launches with the measurement panel.
+- [x] Verify that Record Measurement is disabled before loading a photograph.
+- [x] Load the folder containing three monitoring photographs.
+- [x] Record a valid snow depth measurement.
+- [x] Verify that the recorded measurement counter increases.
+- [x] Record measurements for all three photographs.
+- [x] Return to a previous photograph and verify its measurement is restored.
+- [x] Update an existing measurement without creating a duplicate.
+- [x] Verify that negative snow depth values are rejected.
+- [x] Verify that nonnumeric snow depth values are rejected.
+- [x] Verify that invalid observation dates are rejected.
+- [x] Verify that invalid observation times are rejected.
+- [x] Verify that a blank monitoring site is rejected.
+- [x] Verify that zero and decimal snow depth values are accepted.
+- [x] Verify that exiting displays a warning about losing temporary measurements.
+
+All planned measurement entry and input validation tests passed.
+
+Three photographs were used to test recording, retrieving, and updating snow depth measurements.
+
+Previously recorded measurements were retained when navigating between photographs. Updating an existing measurement did not increase the number of recorded measurements.
+
+Invalid inputs produced appropriate warning or error messages.
+
+The snow depth values used during testing were illustrative test values and are not verified scientific observations.
+
 ### Sprint 2 Commit Tracking
 
 - [x] Commit 1 - Create main SnowTrack graphical interface.
 - [x] Commit 2 - Add photograph selection and display functionality.
-- [ ] Commit 3 - Add folder selection and photograph navigation.
+- [x] Commit 3 - Add folder selection and photograph navigation.
 - [ ] Commit 4 - Add snow depth measurement entry.
 - [ ] Commit 5 - Add CSV data storage.
 - [ ] Commit 6 - Add snow depth graphing.
@@ -219,8 +275,8 @@ The SnowTrack GitHub team and repository have been created within the KSU-IS org
 
 Sprint 2 is currently in progress.
 
-The main application interface, individual photograph selection, folder selection, and photograph navigation have been developed and successfully tested.
+The main application interface, individual photograph selection, folder selection, photograph navigation, and manual snow depth measurement entry have been developed and successfully tested.
 
-Two significant Sprint 2 code commits have been pushed to GitHub. The third development milestone has been completed and tested and is ready to be committed.
+Three significant Sprint 2 code commits have been pushed to GitHub. The fourth development milestone has been completed and tested and is ready to be committed.
 
-The next development task is to add the ability to enter and record snow depth measurements in centimeters.
+The next development task is to implement permanent CSV data storage so that recorded measurements can be saved, retrieved, and opened in Microsoft Excel.

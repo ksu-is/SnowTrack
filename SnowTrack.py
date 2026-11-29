@@ -3,11 +3,17 @@ import tkinter as tk
 from tkinter import messagebox, filedialog
 from PIL import Image, ImageTk
 from pathlib import Path
+from datetime import datetime
+import math
 
 # Store the currently loaded photograph and image collection
 current_image = None
+current_file = None
 image_files = []
 current_index = 0
+
+# Store recorded snow depth measurements
+measurements = {}
 
 # Supported image file extensions
 supported_extensions = (".jpg", ".jpeg", ".png")
@@ -66,22 +72,143 @@ def update_navigation():
     )
 
 
+# Update the measurement counter
+def update_measurement_count():
+    measurement_count_label.configure(
+        text=f"Recorded measurements: {len(measurements)}"
+    )
+
+
+# Display previously recorded measurements for an image
+def restore_measurement():
+    date_var.set("")
+    time_var.set("")
+    depth_var.set("")
+
+    if current_file in measurements:
+        record = measurements[current_file]
+
+        site_var.set(record["site"])
+        date_var.set(record["date"])
+        time_var.set(record["time"])
+        depth_var.set(str(record["snow_depth_cm"]))
+
+
+# Record a snow depth measurement
+def record_measurement():
+    if current_file is None:
+        messagebox.showwarning(
+            "No Photograph",
+            "Please load a photograph before recording "
+            "a snow depth measurement."
+        )
+        return
+
+    site = site_var.get().strip()
+    observation_date = date_var.get().strip()
+    observation_time = time_var.get().strip()
+    depth_text = depth_var.get().strip()
+
+    if not site:
+        messagebox.showwarning(
+            "Missing Site",
+            "Please enter the monitoring site name."
+        )
+        return
+
+    # Validate the observation date
+    try:
+        parsed_date = datetime.strptime(
+            observation_date,
+            "%Y-%m-%d"
+        )
+
+        if parsed_date.strftime("%Y-%m-%d") != observation_date:
+            raise ValueError
+
+    except ValueError:
+        messagebox.showerror(
+            "Invalid Date",
+            "Enter the observation date using YYYY-MM-DD."
+        )
+        return
+
+    # Validate the observation time
+    try:
+        parsed_time = datetime.strptime(
+            observation_time,
+            "%H:%M:%S"
+        )
+
+        if parsed_time.strftime("%H:%M:%S") != observation_time:
+            raise ValueError
+
+    except ValueError:
+        messagebox.showerror(
+            "Invalid Time",
+            "Enter the observation time using HH:MM:SS."
+        )
+        return
+
+    # Validate the snow depth measurement
+    try:
+        snow_depth = float(depth_text)
+
+        if not math.isfinite(snow_depth) or snow_depth < 0:
+            raise ValueError
+
+    except ValueError:
+        messagebox.showerror(
+            "Invalid Snow Depth",
+            "Enter a valid snow depth of zero or greater "
+            "in centimeters."
+        )
+        return
+
+    # Store the measurement with its photograph
+    measurements[current_file] = {
+        "site": site,
+        "date": observation_date,
+        "time": observation_time,
+        "filename": current_file.name,
+        "snow_depth_cm": snow_depth
+    }
+
+    update_measurement_count()
+
+    status_label.configure(
+        text=f"Status: Recorded {snow_depth:g} cm "
+             f"for {current_file.name}"
+    )
+
+    messagebox.showinfo(
+        "Measurement Recorded",
+        f"Site: {site}\n"
+        f"Date: {observation_date}\n"
+        f"Time: {observation_time}\n"
+        f"Snow depth: {snow_depth:g} cm\n\n"
+        "Measurement recorded for this session."
+    )
+
+
 # Load a photograph and update the display
 def load_image(file_path):
-    global current_image
+    global current_image, current_file
 
     try:
         with Image.open(file_path) as img:
             new_image = img.copy()
 
         current_image = new_image
+        current_file = Path(file_path).resolve()
 
         display_image()
+        restore_measurement()
 
-        filename = Path(file_path).name
+        record_button.configure(state="normal")
 
         status_label.configure(
-            text=f"Status: Loaded {filename}"
+            text=f"Status: Loaded {current_file.name}"
         )
 
         return True
@@ -185,12 +312,36 @@ def next_image():
             update_navigation()
 
 
+# Warn users before closing the application
+def exit_application():
+    if measurements:
+        confirm = messagebox.askyesno(
+            "Exit SnowTrack",
+            "Recorded measurements are stored temporarily "
+            "and will be lost when SnowTrack closes.\n\n"
+            "Do you want to exit?"
+        )
+
+        if not confirm:
+            return
+
+    root.destroy()
+
+
 # Create the main application window
 root = tk.Tk()
 root.title("SnowTrack - Snow Depth Monitoring")
-root.geometry("1000x750")
-root.minsize(800, 600)
+root.geometry("1100x850")
+root.minsize(800, 650)
 root.configure(bg="#e8eef4")
+
+root.protocol("WM_DELETE_WINDOW", exit_application)
+
+# Measurement input variables
+site_var = tk.StringVar()
+date_var = tk.StringVar()
+time_var = tk.StringVar()
+depth_var = tk.StringVar()
 
 # Create the application header
 header = tk.Frame(root, bg="#244766")
@@ -270,7 +421,7 @@ exit_button = tk.Button(
     toolbar,
     text="Exit",
     width=10,
-    command=root.destroy
+    command=exit_application
 )
 exit_button.pack(side="right", padx=5, pady=5)
 
@@ -285,6 +436,126 @@ status_label = tk.Label(
     pady=6
 )
 status_label.pack(side="bottom", fill="x")
+
+# Create the measurement panel
+measurement_frame = tk.LabelFrame(
+    root,
+    text="Snow Depth Measurement",
+    font=("Arial", 11, "bold"),
+    bg="#d4dfe9",
+    fg="#244766",
+    padx=10,
+    pady=10
+)
+measurement_frame.pack(
+    side="bottom",
+    fill="x",
+    padx=10,
+    pady=5
+)
+
+# Monitoring site input
+tk.Label(
+    measurement_frame,
+    text="Monitoring Site",
+    bg="#d4dfe9"
+).grid(row=0, column=0, sticky="w", padx=5)
+
+site_entry = tk.Entry(
+    measurement_frame,
+    textvariable=site_var,
+    width=15
+)
+site_entry.grid(
+    row=1, column=0,
+    padx=5, pady=5, sticky="ew"
+)
+
+# Observation date input
+tk.Label(
+    measurement_frame,
+    text="Date (YYYY-MM-DD)",
+    bg="#d4dfe9"
+).grid(row=0, column=1, sticky="w", padx=5)
+
+date_entry = tk.Entry(
+    measurement_frame,
+    textvariable=date_var,
+    width=16
+)
+date_entry.grid(
+    row=1, column=1,
+    padx=5, pady=5, sticky="ew"
+)
+
+# Observation time input
+tk.Label(
+    measurement_frame,
+    text="Time (HH:MM:SS)",
+    bg="#d4dfe9"
+).grid(row=0, column=2, sticky="w", padx=5)
+
+time_entry = tk.Entry(
+    measurement_frame,
+    textvariable=time_var,
+    width=15
+)
+time_entry.grid(
+    row=1, column=2,
+    padx=5, pady=5, sticky="ew"
+)
+
+# Snow depth input
+tk.Label(
+    measurement_frame,
+    text="Snow Depth (cm)",
+    bg="#d4dfe9"
+).grid(row=0, column=3, sticky="w", padx=5)
+
+depth_entry = tk.Entry(
+    measurement_frame,
+    textvariable=depth_var,
+    width=15
+)
+depth_entry.grid(
+    row=1, column=3,
+    padx=5, pady=5, sticky="ew"
+)
+
+# Record measurement button
+record_button = tk.Button(
+    measurement_frame,
+    text="Record Measurement",
+    command=record_measurement,
+    bg="#244766",
+    fg="white",
+    state="disabled"
+)
+record_button.grid(
+    row=1, column=4,
+    padx=10, pady=5
+)
+
+# Recorded measurement counter
+measurement_count_label = tk.Label(
+    measurement_frame,
+    text="Recorded measurements: 0",
+    font=("Arial", 10, "bold"),
+    bg="#d4dfe9",
+    fg="#244766"
+)
+measurement_count_label.grid(
+    row=2,
+    column=0,
+    columnspan=5,
+    sticky="w",
+    padx=5,
+    pady=(5, 0)
+)
+
+# Allow input fields to expand with the window
+for column in range(4):
+    measurement_frame.columnconfigure(column, weight=1)
 
 # Create the image counter
 counter_label = tk.Label(
@@ -326,8 +597,9 @@ image_label.place(
 # Adjust the photograph when the window is resized
 image_frame.bind("<Configure>", display_image)
 
-# Initialize navigation controls
+# Initialize application controls
 update_navigation()
+update_measurement_count()
 
 # Run the application
 root.mainloop()
