@@ -411,7 +411,7 @@ The existing photograph viewing, navigation, measurement entry, and permanent CS
 - [x] Commit 3 - Add folder selection and photograph navigation.
 - [x] Commit 4 - Add snow depth measurement entry.
 - [x] Commit 5 - Add CSV data storage.
-- [ ] Commit 6 - Add snow depth graphing.
+- [x] Commit 6 - Add snow depth graphing.
 
 ### Python Libraries and Modules
 
