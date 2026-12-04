@@ -811,19 +811,42 @@ def update_measurement_count():
     )
 
 
-# Display previously recorded measurements for an image
-def restore_measurement():
+# Read the original camera capture timestamp from EXIF metadata
+def extract_capture_timestamp(image):
+    try:
+        exif = image.getexif()
+        # DateTimeOriginal is normally stored in the EXIF sub-IFD.
+        original = exif.get_ifd(34665).get(36867) or exif.get(36867)
+        if isinstance(original, bytes):
+            original = original.decode("ascii")
+        if not isinstance(original, str):
+            return None
+        return datetime.strptime(original.strip("\x00 "), "%Y:%m:%d %H:%M:%S")
+    except (OSError, ValueError, TypeError, KeyError, SyntaxError, OverflowError):
+        return None
+
+
+# Restore saved observations or populate a new observation from EXIF
+def restore_measurement(capture_timestamp=None):
     date_var.set("")
     time_var.set("")
     depth_var.set("")
 
     if current_file in measurements:
         record = measurements[current_file]
-
         site_var.set(record["site"])
         date_var.set(record["date"])
         time_var.set(record["time"])
         depth_var.set(str(record["snow_depth_cm"]))
+        return "Saved observation"
+
+    if capture_timestamp is not None:
+        date_var.set(capture_timestamp.strftime("%Y-%m-%d"))
+        time_var.set(capture_timestamp.strftime("%H:%M:%S"))
+        return "EXIF capture time - verify before saving"
+
+    return "No capture timestamp - enter date and time manually"
+
 
 
 # Record and permanently save a snow depth measurement
@@ -948,20 +971,21 @@ def load_image(file_path):
 
     try:
         with Image.open(file_path) as img:
+            capture_timestamp = extract_capture_timestamp(img)
             new_image = img.copy()
 
         current_image = new_image
         current_file = Path(file_path).resolve()
 
         display_image()
-        restore_measurement()
+        timestamp_source = restore_measurement(capture_timestamp)
 
         record_button.configure(
             state="normal" if storage_ready else "disabled"
         )
 
         status_label.configure(
-            text=f"Status: Loaded {current_file.name}"
+            text=f"Status: Loaded {current_file.name} | {timestamp_source}"
         )
 
         return True
