@@ -618,6 +618,19 @@ def view_graph():
     update_graph()
 
 
+# Calculate depth by projecting the snow point onto the calibrated gauge axis.
+def calibrated_depth(a, b, snow, upper, lower):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length_squared = dx * dx + dy * dy
+    if length_squared < 25 or not upper > lower >= 0:
+        raise ValueError("Select distinct gauge markings with valid upper and lower values.")
+    fraction = ((snow[0] - a[0]) * dx + (snow[1] - a[1]) * dy) / length_squared
+    depth = upper + fraction * (lower - upper)
+    if not math.isfinite(depth) or depth < 0:
+        raise ValueError("Calculated depth is negative or invalid. Check the selected points.")
+    return depth
+
+
 # Inspect a photograph without changing the main viewer or measurement data.
 def inspect_image():
     if current_image is None:
@@ -625,6 +638,7 @@ def inspect_image():
         return
 
     source = current_image.copy()
+    inspected_file = current_file
     window = tk.Toplevel(root)
     window.title(f"SnowTrack - Image Inspection - {current_file.name}")
     window.geometry("1000x720")
@@ -646,6 +660,18 @@ def inspect_image():
     fitting = True
     drag = None
     photo = None
+    points = []
+    measuring = False
+    result = None
+    upper_var = tk.StringVar(master=window, value="40")
+    lower_var = tk.StringVar(master=window, value="20")
+    guide = tk.StringVar(master=window, value="Enter two known gauge values, then click Start Measurement.")
+    panel = tk.Frame(window, bg="#d4dfe9")
+    panel.pack(fill="x", padx=10, pady=5, before=canvas)
+    for label, variable in [("Upper mark (cm)", upper_var), ("Lower mark (cm)", lower_var)]:
+        tk.Label(panel, text=label, bg="#d4dfe9").pack(side="left", padx=4)
+        tk.Entry(panel, textvariable=variable, width=6).pack(side="left", padx=4)
+    tk.Label(window, textvariable=guide, wraplength=850, bg="#e8eef4").pack(fill="x", before=canvas)
 
     # Render only the visible portion to avoid huge enlarged bitmaps.
     def redraw():
@@ -667,6 +693,11 @@ def inspect_image():
             canvas.create_image(offset_x + left * scale,
                                 offset_y + top * scale,
                                 image=photo, anchor="nw")
+        for i, (px, py) in enumerate(points):
+            x, y = offset_x + px * scale, offset_y + py * scale
+            color = "#34d399" if i == 2 else "#38bdf8"
+            canvas.create_oval(x-5, y-5, x+5, y+5, outline=color, width=2)
+            canvas.create_text(x+12, y-10, text=str(i+1), fill=color, font=("Arial", 12, "bold"))
         status.configure(text=f"  Zoom: {scale * 100:.0f}% | Mouse wheel to zoom | Drag to pan")
 
     def center_image():
@@ -706,8 +737,62 @@ def inspect_image():
             zoom(1.2 ** (event.delta / 120), event.x, event.y)
         return "break"
 
+    def start_measurement():
+        nonlocal measuring, result
+        points.clear()
+        result = None
+        measuring = True
+        apply_button.configure(state="disabled")
+        guide.set("Click the upper known marking on the gauge. Right-drag to pan while selecting.")
+        redraw()
+
+    def cancel_measurement():
+        nonlocal measuring, result
+        measuring = False
+        result = None
+        points.clear()
+        apply_button.configure(state="disabled")
+        guide.set("Measurement cleared. Drag to pan or start again.")
+        redraw()
+
+    def apply_measurement():
+        if result is None:
+            return
+        if current_file != inspected_file:
+            messagebox.showwarning("Photograph Changed", "Return to the inspected photograph before applying its depth.", parent=window)
+            return
+        depth_var.set(f"{result:.1f}")
+        window.destroy()
+
+    def select_point(event):
+        nonlocal measuring, result
+        x = (event.x - offset_x) / scale
+        y = (event.y - offset_y) / scale
+        if not (0 <= x < source.width and 0 <= y < source.height):
+            return
+        points.append((x, y))
+        redraw()
+        if len(points) == 1:
+            guide.set("Click the lower known marking on the same gauge.")
+        elif len(points) == 2:
+            guide.set("Click where the snow surface meets the gauge.")
+        else:
+            measuring = False
+            try:
+                upper, lower = float(upper_var.get()), float(lower_var.get())
+                if not all(map(math.isfinite, (upper, lower))):
+                    raise ValueError("Gauge values must be finite numbers.")
+                result = calibrated_depth(*points, upper, lower)
+                guide.set(f"Estimated depth: {result:.1f} cm. Verify before applying. Start again to recalibrate.")
+                apply_button.configure(state="normal")
+            except ValueError as error:
+                guide.set(f"{error} Click Start Measurement to retry.")
+
     def start_drag(event):
         nonlocal drag, fitting
+        if measuring:
+            select_point(event)
+            return
         fitting = False
         drag = (event.x, event.y, offset_x, offset_y)
         canvas.configure(cursor="fleur")
@@ -736,12 +821,25 @@ def inspect_image():
                           ("Actual Size", actual_size), ("Fit Image", fit_image)]:
         tk.Button(controls, text=label, command=action, width=12).pack(side="left", padx=5, pady=5)
     tk.Button(controls, text="Close", command=window.destroy, width=10).pack(side="right", padx=5)
+    tk.Button(panel, text="Start Measurement", command=start_measurement).pack(side="left", padx=5, pady=5)
+    tk.Button(panel, text="Clear", command=cancel_measurement).pack(side="left", padx=5)
+    apply_button = tk.Button(panel, text="Use Depth", command=apply_measurement, state="disabled")
+    apply_button.pack(side="left", padx=5)
     canvas.bind("<MouseWheel>", wheel)
     canvas.bind("<Button-4>", lambda event: zoom(1.2, event.x, event.y))
     canvas.bind("<Button-5>", lambda event: zoom(1 / 1.2, event.x, event.y))
     canvas.bind("<ButtonPress-1>", start_drag)
     canvas.bind("<B1-Motion>", move_drag)
     canvas.bind("<ButtonRelease-1>", end_drag)
+    def right_drag(event):
+        nonlocal drag, fitting
+        fitting = False
+        drag = (event.x, event.y, offset_x, offset_y)
+        canvas.configure(cursor="fleur")
+
+    canvas.bind("<ButtonPress-3>", right_drag)
+    canvas.bind("<B3-Motion>", move_drag)
+    canvas.bind("<ButtonRelease-3>", end_drag)
     canvas.bind("<Configure>", resize_view)
     window.update_idletasks()
     fit_image()
