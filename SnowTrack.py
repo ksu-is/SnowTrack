@@ -618,6 +618,135 @@ def view_graph():
     update_graph()
 
 
+# Inspect a photograph without changing the main viewer or measurement data.
+def inspect_image():
+    if current_image is None:
+        messagebox.showwarning("No Photograph", "Open a photograph first.")
+        return
+
+    source = current_image.copy()
+    window = tk.Toplevel(root)
+    window.title(f"SnowTrack - Image Inspection - {current_file.name}")
+    window.geometry("1000x720")
+    window.minsize(650, 400)
+    window.configure(bg="#e8eef4")
+
+    tk.Label(window, text="SnowTrack - Image Inspection",
+             font=("Arial", 20, "bold"), bg="#244766",
+             fg="white").pack(fill="x", ipady=12)
+    controls = tk.Frame(window, bg="#d4dfe9")
+    controls.pack(fill="x", padx=10, pady=8)
+    status = tk.Label(window, bg="#244766", fg="white", anchor="w")
+    status.pack(side="bottom", fill="x", ipady=5)
+    canvas = tk.Canvas(window, bg="#303840", highlightthickness=0)
+    canvas.pack(fill="both", expand=True, padx=10, pady=5)
+
+    scale = 1.0
+    offset_x = offset_y = 0.0
+    fitting = True
+    drag = None
+    photo = None
+
+    # Render only the visible portion to avoid huge enlarged bitmaps.
+    def redraw():
+        nonlocal photo
+        w, h = canvas.winfo_width(), canvas.winfo_height()
+        if w < 2 or h < 2:
+            return
+        left = max(0, math.floor(-offset_x / scale))
+        top = max(0, math.floor(-offset_y / scale))
+        right = min(source.width, math.ceil((w - offset_x) / scale))
+        bottom = min(source.height, math.ceil((h - offset_y) / scale))
+        canvas.delete("all")
+        if right > left and bottom > top:
+            region = source.crop((left, top, right, bottom))
+            region = region.resize((max(1, round(region.width * scale)),
+                                    max(1, round(region.height * scale))),
+                                   Image.Resampling.LANCZOS)
+            photo = ImageTk.PhotoImage(region, master=window)
+            canvas.create_image(offset_x + left * scale,
+                                offset_y + top * scale,
+                                image=photo, anchor="nw")
+        status.configure(text=f"  Zoom: {scale * 100:.0f}% | Mouse wheel to zoom | Drag to pan")
+
+    def center_image():
+        nonlocal offset_x, offset_y
+        offset_x = (canvas.winfo_width() - source.width * scale) / 2
+        offset_y = (canvas.winfo_height() - source.height * scale) / 2
+        redraw()
+
+    def fit_image():
+        nonlocal scale, fitting
+        fitting = True
+        scale = min(max(1, canvas.winfo_width() - 12) / source.width,
+                    max(1, canvas.winfo_height() - 12) / source.height, 1.0)
+        center_image()
+
+    def actual_size():
+        nonlocal scale, fitting
+        fitting = False
+        scale = 1.0
+        center_image()
+
+    def zoom(factor, x=None, y=None):
+        nonlocal scale, offset_x, offset_y, fitting
+        fitting = False
+        if x is None:
+            x = canvas.winfo_width() / 2
+            y = canvas.winfo_height() / 2
+        new_scale = max(min(0.05, (canvas.winfo_width() - 12) / source.width, (canvas.winfo_height() - 12) / source.height), min(8.0, scale * factor))
+        ratio = new_scale / scale
+        offset_x = x - (x - offset_x) * ratio
+        offset_y = y - (y - offset_y) * ratio
+        scale = new_scale
+        redraw()
+
+    def wheel(event):
+        if event.delta:
+            zoom(1.2 ** (event.delta / 120), event.x, event.y)
+        return "break"
+
+    def start_drag(event):
+        nonlocal drag, fitting
+        fitting = False
+        drag = (event.x, event.y, offset_x, offset_y)
+        canvas.configure(cursor="fleur")
+
+    def move_drag(event):
+        nonlocal offset_x, offset_y
+        if drag is not None:
+            x, y, ox, oy = drag
+            offset_x = ox + event.x - x
+            offset_y = oy + event.y - y
+            redraw()
+
+    def end_drag(event):
+        nonlocal drag
+        drag = None
+        canvas.configure(cursor="")
+
+    def resize_view(event):
+        if fitting:
+            fit_image()
+        else:
+            redraw()
+
+    for label, action in [("Zoom In +", lambda: zoom(1.25)),
+                          ("Zoom Out -", lambda: zoom(0.8)),
+                          ("Actual Size", actual_size), ("Fit Image", fit_image)]:
+        tk.Button(controls, text=label, command=action, width=12).pack(side="left", padx=5, pady=5)
+    tk.Button(controls, text="Close", command=window.destroy, width=10).pack(side="right", padx=5)
+    canvas.bind("<MouseWheel>", wheel)
+    canvas.bind("<Button-4>", lambda event: zoom(1.2, event.x, event.y))
+    canvas.bind("<Button-5>", lambda event: zoom(1 / 1.2, event.x, event.y))
+    canvas.bind("<ButtonPress-1>", start_drag)
+    canvas.bind("<B1-Motion>", move_drag)
+    canvas.bind("<ButtonRelease-1>", end_drag)
+    canvas.bind("<Configure>", resize_view)
+    window.update_idletasks()
+    fit_image()
+
+
 # Display information about SnowTrack
 def show_about():
     messagebox.showinfo(
@@ -1066,6 +1195,14 @@ exit_button = tk.Button(
     command=exit_application
 )
 exit_button.pack(side="right", padx=5, pady=5)
+
+# Sprint 3 image inspection controls
+inspection_toolbar = tk.Frame(root, bg="#d4dfe9")
+inspection_toolbar.pack(fill="x", padx=10, pady=(0, 5))
+tk.Button(inspection_toolbar, text="Zoom Image", command=inspect_image,
+          width=14).pack(side="left", padx=5, pady=4)
+tk.Label(inspection_toolbar, text="Inspect staff gauge markings at higher magnification",
+         bg="#d4dfe9", fg="#244766").pack(side="left", padx=5)
 
 # Create the status bar
 status_label = tk.Label(
